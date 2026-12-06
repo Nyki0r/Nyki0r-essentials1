@@ -7,6 +7,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Ordnerstruktur herstellen
+        run: |
+          J=src/main/java/dev/nyki0r/essentials
+          R=src/main/resources
+          mkdir -p $J/client/screen $J/client/gfx $J/mixin $R/assets/nyki0r_essentials/lang
+          mv DropGuardConfig.java $J/
+          mv NykiEssentialsClient.java ScreenCompat.java $J/client/
+          mv Glass.java PixelArt.java $J/client/gfx/
+          mv AddItemsScreen.java DropGuardScreen.java HubScreen.java $J/client/screen/
+          mv LocalPlayerMixin.java MultiPlayerGameModeMixin.java $J/mixin/
+          mv de_de.json en_us.json $R/assets/nyki0r_essentials/lang/
+          mv icon.png $R/assets/nyki0r_essentials/
+          mv fabric.mod.json nyki0r_essentials.mixins.json $R/
+          find src -type f
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -14,29 +28,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.2.1
-      - name: Projekt suchen und bauen
-        run: |
-          echo "=== Alle settings.gradle ==="
-          find . -name settings.gradle -not -path './.git/*'
-          echo "=== Alle Java-Dateien ==="
-          find . -name '*.java' -not -path './.git/*'
-          S=$(find . -name settings.gradle -not -path './.git/*' | while read f; do d=$(dirname "$f"); [ -d "$d/src/main/java" ] && echo "$f" && break; done)
-          if [ -z "$S" ]; then
-            echo "FEHLER: kein Ordner mit settings.gradle UND src/main/java gefunden"
-            exit 1
-          fi
-          DIR=$(dirname "$S")
-          echo "Projekt liegt in: $DIR"
-          cd "$DIR"
-          gradle build
-          echo "=== Inhalt von build/libs ==="
-          ls -la build/libs
-          JAR=$(ls build/libs/*.jar | grep -v sources | head -1)
-          echo "=== Inhalt der Jar: $JAR ==="
-          unzip -l "$JAR"
-          mkdir -p "$GITHUB_WORKSPACE/out"
-          cp "$JAR" "$GITHUB_WORKSPACE/out/"
+      - run: gradle build
+      - run: ls -la build/libs
       - uses: actions/upload-artifact@v4
         with:
           name: nyki0r-essentials-jar
-          path: out/*.jar
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
